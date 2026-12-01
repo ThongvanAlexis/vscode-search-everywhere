@@ -1,5 +1,5 @@
 {
-  "name": "search-everywhere",
+  "name": "search-everywhere-pycharm-style",
   "displayName": "Search Everywhere (PyCharm style)",
   "description": "Shift Shift: search files, classes, symbols, commands and text in one popup, ranked like PyCharm.",
   "version": "0.1.0",

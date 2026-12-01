@@ -1,4 +1,4 @@
-# Search Everywhere for VS Code
+# Search Everywhere (PyCharm style)
 
 PyCharm's "Shift Shift" search in VS Code: one popup to search files, classes, symbols, commands and
 text. Results are ranked the way PyCharm ranks them, with recent files at the top.
@@ -26,8 +26,8 @@ Without the command line: **Extensions** view (`Ctrl+Shift+X`), `…` menu at th
 VSIX…**, then pick `search-everywhere.vsix` (created by `npm run package`).
 
 - **Update** after changing the code: run `npm run install-local` again.
-- **Uninstall**: `code --uninstall-extension ThongvanAlexis.search-everywhere`, or the *Uninstall*
-  button in the Extensions view.
+- **Uninstall**: `code --uninstall-extension ThongvanAlexis.search-everywhere-pycharm-style`, or the
+  *Uninstall* button in the Extensions view.
 
 ## Use
 
