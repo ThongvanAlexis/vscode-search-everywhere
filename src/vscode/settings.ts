@@ -10,6 +10,8 @@ export interface Settings {
   readonly maxIndexedFiles: number;
   readonly textSearchInAllTab: boolean;
   readonly textSearchMinQueryLength: number;
+  /** What the popup searches when it opens: the active project or every workspace folder. */
+  readonly defaultScope: 'project' | 'everything';
 }
 
 const SECTION = 'searchEverywhere';
@@ -25,6 +27,7 @@ export function readSettings(): Settings {
     maxIndexedFiles: c.get<number>('maxIndexedFiles', 200000),
     textSearchInAllTab: c.get<boolean>('textSearchInAllTab', true),
     textSearchMinQueryLength: c.get<number>('textSearchMinQueryLength', 3),
+    defaultScope: c.get<string>('defaultScope', 'project') === 'everything' ? 'everything' : 'project',
   };
 }
 

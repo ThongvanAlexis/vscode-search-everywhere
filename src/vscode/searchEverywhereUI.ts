@@ -5,11 +5,12 @@
 import * as vscode from 'vscode';
 import { type Contributor, MULTIPLE_CONTRIBUTORS_LIMIT, SINGLE_CONTRIBUTOR_LIMIT } from '../core/contributor';
 import { escapeIcons, fromInputValue, opaqueLabel, toInputValue } from '../core/quickPickText';
+import { EVERYTHING, projectScope, type SearchScope, scopeTitle } from '../core/scope';
 import { type ContributorId, type SearchResult, TABS, type TabId } from '../core/types';
 import type { UsageStats } from '../history/usageStats';
 import { ResultsAccumulator } from '../ranking/accumulator';
 import type { TextSearchOptions } from './contributors/textContributor';
-import type { EditorTracker } from './editorTracker';
+import { type EditorTracker, folderKey } from './editorTracker';
 import { navigate } from './navigate';
 import { readSettings } from './settings';
 
@@ -21,6 +22,12 @@ interface ResultItem extends vscode.QuickPickItem {
 interface TabButton extends vscode.QuickInputButton {
   readonly tab?: TabId;
   readonly textOption?: keyof TextSearchOptions;
+  readonly everything?: true;
+}
+
+export interface ShowOptions {
+  /** Search this workspace folder instead of the active project (explorer context menu). */
+  readonly project?: vscode.WorkspaceFolder;
 }
 
 const TAB_ICONS: Record<TabId, string> = {
@@ -64,6 +71,10 @@ export class SearchEverywhereUI implements vscode.Disposable {
   private generation = 0;
   /** How many times "more" was chosen for the current query. */
   private moreCount = 0;
+  /** The active project when the popup opened; `undefined` when there is none. */
+  private project: SearchScope | undefined;
+  /** The EVERYTHING toggle: search all workspace folders instead of the active project. */
+  private everything = false;
 
   constructor(private readonly deps: UIDependencies) {}
 
@@ -80,14 +91,24 @@ export class SearchEverywhereUI implements vscode.Disposable {
     return this.tab;
   }
 
-  show(tab: TabId): void {
+  get scope(): SearchScope {
+    return this.everything || this.project === undefined ? EVERYTHING : this.project;
+  }
+
+  show(tab: TabId, options: ShowOptions = {}): void {
+    const folder = options.project ?? this.deps.tracker.activeProject();
+    if (options.project) this.deps.tracker.rememberProject(options.project);
     if (this.quickPick) {
+      if (options.project) this.setProject(folder);
       this.switchTab(tab);
       return;
     }
     const qp = vscode.window.createQuickPick<ResultItem>();
     this.quickPick = qp;
     this.tab = tab;
+    this.project = folder ? projectScope(folder.name, folderKey(folder)) : undefined;
+    // Like PyCharm's "Include non-project items": off each time the popup opens, unless set otherwise.
+    this.everything = readSettings().defaultScope === 'everything';
     qp.matchOnDescription = false;
     qp.matchOnDetail = false;
     qp.placeholder = 'Search files, classes, symbols, commands and text — Tab: next tab, Shift+Enter: open to the side';
@@ -115,10 +136,26 @@ export class SearchEverywhereUI implements vscode.Disposable {
     this.switchTab(TABS[(i + step + TABS.length) % TABS.length]!.id);
   }
 
-  toggleTextOption(option: keyof TextSearchOptions): void {
-    this.deps.textOptions[option] = !this.deps.textOptions[option];
+  toggleTextOption(option: keyof TextSearchOptions, value = !this.deps.textOptions[option]): void {
+    this.deps.textOptions[option] = value;
     this.updateChrome();
     if (this.tab === 'text' || this.tab === 'all') this.search();
+  }
+
+  /** Switches between the active project and EVERYTHING (Shift Shift in the popup). */
+  toggleEverything(value = !this.everything): void {
+    if (!this.quickPick) return;
+    this.everything = value;
+    this.moreCount = 0;
+    this.updateChrome();
+    this.search();
+  }
+
+  private setProject(folder: vscode.WorkspaceFolder | undefined): void {
+    this.project = folder ? projectScope(folder.name, folderKey(folder)) : undefined;
+    this.everything = false;
+    this.updateChrome();
+    this.search();
   }
 
   openActiveToSide(): void {
@@ -137,41 +174,60 @@ export class SearchEverywhereUI implements vscode.Disposable {
   }
 
   private onButton(button: TabButton): void {
-    if (button.tab) this.switchTab(button.tab);
-    else if (button.textOption) this.toggleTextOption(button.textOption);
+    // VS Code flips `toggle.checked` before calling us; read the new state from there.
+    if (button.tab) {
+      this.switchTab(button.tab);
+      this.updateChrome(); // re-check the current tab if it was the one clicked
+    } else if (button.textOption) {
+      this.toggleTextOption(button.textOption, button.toggle?.checked ?? !this.deps.textOptions[button.textOption]);
+    } else if (button.everything) {
+      this.toggleEverything(button.toggle?.checked ?? !this.everything);
+    }
   }
 
   private updateChrome(): void {
     const qp = this.quickPick;
     if (!qp) return;
     const options = this.deps.textOptions;
-    const tabs = TABS.map((t) => (t.id === this.tab ? `[ ${t.title} ]` : t.title)).join('   ');
-    let title = tabs;
-    if (this.tab === 'text') {
-      const on = [options.caseSensitive && 'Match Case', options.wholeWord && 'Words', options.regex && 'Regex'].filter(Boolean);
-      title += on.length > 0 ? `   —   ${on.join(', ')}` : '';
-      if (!this.deps.textSearchAvailable) title += '   —   ripgrep not found in this VS Code';
-    }
-    qp.title = title;
+    // Top line: what is searched. Below the input box: the tabs, like PyCharm's tab row.
+    qp.title =
+      this.project === undefined && !this.everything
+        ? `${scopeTitle(EVERYTHING)} (no active project)`
+        : scopeTitle(this.scope);
+    let tabs = TABS.map((t) => (t.id === this.tab ? `[ ${t.title} ]` : t.title)).join('     ');
+    if (this.tab === 'text' && !this.deps.textSearchAvailable) tabs += '     —     ripgrep not found in this VS Code';
+    qp.prompt = tabs;
     void vscode.commands.executeCommand('setContext', 'searchEverywhere.tab', this.tab);
 
     const buttons: TabButton[] = TABS.map((t) => ({
       tab: t.id,
       iconPath: new vscode.ThemeIcon(TAB_ICONS[t.id]),
-      tooltip: t.id === this.tab ? `${t.title} (current tab)` : t.title,
+      tooltip: t.id === this.tab ? `${t.title} (current tab)` : `${t.title} (Tab / Shift+Tab)`,
+      toggle: { checked: t.id === this.tab },
     }));
+    const inline = (button: TabButton): TabButton => ({ ...button, location: vscode.QuickInputButtonLocation.Inline });
     if (this.tab === 'text') {
-      const toggle = (option: keyof TextSearchOptions, icon: string, name: string, key: string): TabButton => ({
-        textOption: option,
-        iconPath: new vscode.ThemeIcon(icon),
-        tooltip: `${name}: ${options[option] ? 'on' : 'off'} (${key})`,
-      });
+      const toggle = (option: keyof TextSearchOptions, icon: string, name: string, key: string): TabButton =>
+        inline({
+          textOption: option,
+          iconPath: new vscode.ThemeIcon(icon),
+          tooltip: `${name} (${key})`,
+          toggle: { checked: options[option] },
+        });
       buttons.push(
         toggle('caseSensitive', 'case-sensitive', 'Match Case', 'Alt+C'),
         toggle('wholeWord', 'whole-word', 'Words', 'Alt+W'),
         toggle('regex', 'regex', 'Regex', 'Alt+X'),
       );
     }
+    buttons.push(
+      inline({
+        everything: true,
+        iconPath: new vscode.ThemeIcon('globe'),
+        tooltip: 'EVERYTHING: search every project of the workspace (Shift Shift)',
+        toggle: { checked: this.everything || this.project === undefined },
+      }),
+    );
     qp.buttons = buttons;
   }
 
@@ -182,6 +238,7 @@ export class SearchEverywhereUI implements vscode.Disposable {
     const isCancelled = (): boolean => generation !== this.generation || this.quickPick !== qp;
     const query = fromInputValue(qp.value);
     const tab = this.tab;
+    const scope = this.scope;
     const contributors = this.deps.contributors.filter((c) => c.tabs.includes(tab));
     const limit = (tab === 'all' ? MULTIPLE_CONTRIBUTORS_LIMIT : SINGLE_CONTRIBUTOR_LIMIT) * (1 + this.moreCount);
     const accumulator = new ResultsAccumulator({ recentAtTop: readSettings().recentFilesAtTop });
@@ -210,7 +267,7 @@ export class SearchEverywhereUI implements vscode.Disposable {
         void (async () => {
           try {
             if (isCancelled()) return;
-            const outcome = await contributor.search({ query, tab, limit, isCancelled }, (results) => {
+            const outcome = await contributor.search({ query, tab, scope, limit, isCancelled }, (results) => {
               if (!isCancelled() && accumulator.add(results)) scheduleRender();
             });
             hasMore ||= outcome.hasMore;

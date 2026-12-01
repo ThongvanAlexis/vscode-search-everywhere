@@ -41,6 +41,29 @@ webview ne peut s'ouvrir que comme un onglet ou un panneau, donc ce n'est pas un
 - Effet de bord : VS Code ne surligne plus les lettres trouvées. Les éléments ne peuvent pas fournir
   leurs propres surlignages : c'est aussi une API proposée.
 
+## En-tête, onglets et boutons à cocher (VS Code 1.109 et plus)
+
+Trois éléments de l'API sont stables depuis 1.109 (vérifié dans `@types/vscode` 1.100 à 1.116). C'est
+pourquoi le plugin demande `^1.109.0`.
+
+- `QuickPick.prompt` : une ligne de texte entre la saisie et la liste. Elle porte la rangée d'onglets,
+  et le titre (`title`) au-dessus porte « Searching in project … ».
+- `QuickInputButton.toggle: { checked }` : un vrai bouton à cocher. VS Code inverse lui-même `checked` au
+  clic, avant d'appeler `onDidTriggerButton`.
+- `QuickInputButton.location` : `Title` (barre de titre), `Inline` (à droite de la saisie) ou
+  `Input` (dans la saisie). EVERYTHING et les options du texte sont `Inline`.
+
+## Projet actif et explorateur
+
+- Un « projet » est un dossier racine du workspace (`workspace.workspaceFolders`). Celui d'un fichier se
+  trouve avec `workspace.getWorkspaceFolder(uri)`.
+- Les extensions ne peuvent pas lire la sélection de l'explorateur de fichiers : il n'existe pas d'API
+  stable pour ça. Les clés de contexte comme `explorerResourceIsFolder` servent dans les clauses `when`,
+  mais leur valeur n'est pas lisible. Contourner avec `copyFilePath` écraserait le presse-papiers.
+  Le plugin suit donc l'éditeur actif, ce qui couvre le clic sur un fichier, puisque ce clic l'ouvre. Il
+  ajoute aussi une entrée au menu contextuel de l'explorateur (`explorer/context`), qui reçoit l'URI
+  cliquée.
+
 ## Recherche de texte
 
 - `workspace.findTextInFiles` est une API **proposée** : on ne peut pas l'utiliser.

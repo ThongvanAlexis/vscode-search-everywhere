@@ -81,9 +81,11 @@ export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension<SearchEverywhereApi>('local.search-everywhere');
   assert.ok(extension, 'extension not loaded');
   const api = await extension.activate();
+  // fixture-workspace.code-workspace: two projects, like a multi-root workspace.
   const root = vscode.workspace.workspaceFolders![0]!.uri;
-  const open = async (relative: string): Promise<void> => {
-    await vscode.window.showTextDocument(vscode.Uri.joinPath(root, relative), { preview: false });
+  const other = vscode.workspace.workspaceFolders![1]!.uri;
+  const open = async (relative: string, folder = root): Promise<void> => {
+    await vscode.window.showTextDocument(vscode.Uri.joinPath(folder, relative), { preview: false });
     await sleep(200);
   };
 
@@ -120,6 +122,32 @@ export async function run(): Promise<void> {
         assert.ok(tools >= 0 && build > tools, `tools copy should come before the build copy: ${JSON.stringify(items.map((i) => [plain(i.label), i.description]))}`);
         assert.ok(!names.includes('capture_venv.py'), '.venv must be excluded');
         assert.ok(names.includes('caption.py'), 'the shown file still appears through the files contributor');
+      },
+    ],
+    [
+      'project scope: the title names the active project and the other project is left out',
+      async () => {
+        const qp = await waitFor('popup', () => api.ui.quickPickForTests);
+        assert.equal(qp.title, 'Searching in project fixture-workspace');
+        assert.ok(qp.prompt?.includes('[ All ]'), `tab row: ${qp.prompt}`);
+        const names = labels(await typeAndSettle(qp, 'capt'));
+        assert.ok(!names.includes('capture_other.py'), names.join(', '));
+      },
+    ],
+    [
+      'EVERYTHING searches every project, and switches back',
+      async () => {
+        const qp = await waitFor('popup', () => api.ui.quickPickForTests);
+        await vscode.commands.executeCommand('searchEverywhere.toggleEverything');
+        assert.equal(qp.title, 'Searching in EVERYTHING');
+        const everywhere = labels(await typeAndSettle(qp, 'capt '));
+        assert.ok(everywhere.includes('capture_other.py'), everywhere.join(', '));
+        const toggle = qp.buttons.find((b) => b.tooltip?.startsWith('EVERYTHING'));
+        assert.equal(toggle?.toggle?.checked, true, 'the EVERYTHING button is checked');
+        await vscode.commands.executeCommand('searchEverywhere.toggleEverything');
+        assert.equal(qp.title, 'Searching in project fixture-workspace');
+        const projectOnly = labels(await typeAndSettle(qp, 'capt'));
+        assert.ok(!projectOnly.includes('capture_other.py'), projectOnly.join(', '));
       },
     ],
     [
@@ -169,7 +197,33 @@ export async function run(): Promise<void> {
       },
     ],
     [
-      'pressing Shift twice on the keyboard opens the popup, pressing Tab changes tab',
+      'a file of the other project in the editor makes that project the active one',
+      async () => {
+        await open('lib/capture_other.py', other);
+        api.ui.show('all');
+        const qp = await waitFor('popup', () => api.ui.quickPickForTests);
+        assert.equal(qp.title, 'Searching in project fixture-other');
+        const names = labels(await typeAndSettle(qp, 'capt'));
+        assert.ok(!names.includes('capture_dialogs.py'), names.join(', '));
+        qp.hide();
+        await waitFor('popup closed', () => !api.ui.visible);
+      },
+    ],
+    [
+      'explorer context menu: searches the project of the clicked folder',
+      async () => {
+        await open('src/caption.py');
+        await vscode.commands.executeCommand('searchEverywhere.openInProject', vscode.Uri.joinPath(other, 'lib'));
+        const qp = await waitFor('popup', () => api.ui.quickPickForTests);
+        assert.equal(qp.title, 'Searching in project fixture-other');
+        const names = labels(await typeAndSettle(qp, 'capt'));
+        assert.ok(names.includes('capture_other.py') && !names.includes('capture_dialogs.py'), names.join(', '));
+        qp.hide();
+        await waitFor('popup closed', () => !api.ui.visible);
+      },
+    ],
+    [
+      'keyboard: Shift Shift opens the popup, Tab changes tab, Shift Shift again toggles EVERYTHING',
       async () => {
         if (process.platform !== 'win32') {
           console.log('       (skipped: the key presses are sent with a Windows API)');
@@ -185,6 +239,11 @@ export async function run(): Promise<void> {
         const tab = await sendKeys(extension.extensionPath, 'tab');
         assert.equal(tab, 'pressed', `keys not sent: ${tab}`);
         await waitFor('Classes tab after Tab', () => api.ui.currentTab === 'classes', 3000);
+        assert.equal(api.ui.quickPickForTests?.title, 'Searching in project fixture-workspace');
+        await sleep(300);
+        const again = await sendKeys(extension.extensionPath, 'shift,shift');
+        assert.equal(again, 'pressed', `keys not sent: ${again}`);
+        await waitFor('EVERYTHING after Shift Shift in the popup', () => api.ui.quickPickForTests?.title === 'Searching in EVERYTHING', 3000);
         api.ui.quickPickForTests?.hide();
       },
     ],

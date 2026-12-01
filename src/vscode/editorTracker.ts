@@ -8,7 +8,12 @@ import type { ProximityContext } from '../ranking/proximity';
 import type { WorkspaceIndex } from './workspaceIndex';
 
 const STORAGE_KEY = 'searchEverywhere.recentFiles';
+const PROJECT_KEY = 'searchEverywhere.lastProject';
 const SAVE_DELAY_MS = 1000;
+
+export function folderKey(folder: vscode.WorkspaceFolder): string {
+  return folder.uri.toString().replace(/\/+$/, '');
+}
 
 export function tabUri(tab: vscode.Tab | undefined): vscode.Uri | undefined {
   const input = tab?.input;
@@ -23,6 +28,8 @@ export class EditorTracker implements vscode.Disposable {
   private readonly history: RecentHistory;
   private readonly disposables: vscode.Disposable[] = [];
   private saveTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Workspace folder of the last file shown in an editor, as a folder key. */
+  private lastProject: string | undefined;
 
   constructor(
     private readonly state: vscode.Memento,
@@ -30,6 +37,7 @@ export class EditorTracker implements vscode.Disposable {
     maxRecentFiles: number,
   ) {
     this.history = new RecentHistory(maxRecentFiles, state.get<string[]>(STORAGE_KEY, []));
+    this.lastProject = state.get<string>(PROJECT_KEY);
     if (this.history.list().length === 0) {
       // First run: start from the tabs that are already open, the active one last so it ends up first.
       for (const uri of this.openUris()) this.history.touch(uri.toString());
@@ -43,9 +51,34 @@ export class EditorTracker implements vscode.Disposable {
 
   private recordActive(): void {
     const uri = tabUri(vscode.window.tabGroups.activeTabGroup.activeTab);
-    if (uri && uri.scheme !== 'untitled' && this.history.touch(uri.toString())) {
+    if (!uri) return;
+    if (uri.scheme !== 'untitled' && this.history.touch(uri.toString())) {
       this.scheduleSave();
     }
+    const folder = vscode.workspace.getWorkspaceFolder(uri);
+    if (folder) this.rememberProject(folder);
+  }
+
+  /** Makes `folder` the active project until another file is shown (explorer context menu). */
+  rememberProject(folder: vscode.WorkspaceFolder): void {
+    const key = folderKey(folder);
+    if (key === this.lastProject) return;
+    this.lastProject = key;
+    void this.state.update(PROJECT_KEY, key);
+  }
+
+  /**
+   * The project the user works in: the workspace folder of the active editor, otherwise the last one
+   * seen, otherwise the only folder. `undefined` when none of these applies.
+   */
+  activeProject(): vscode.WorkspaceFolder | undefined {
+    const folders = vscode.workspace.workspaceFolders ?? [];
+    const active = tabUri(vscode.window.tabGroups.activeTabGroup.activeTab);
+    const fromEditor = active ? vscode.workspace.getWorkspaceFolder(active) : undefined;
+    if (fromEditor) return fromEditor;
+    const last = folders.find((f) => folderKey(f) === this.lastProject);
+    if (last) return last;
+    return folders.length === 1 ? folders[0] : undefined;
   }
 
   /** Called when a recent file turns out to be gone. */

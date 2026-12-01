@@ -12,7 +12,7 @@ import { fileLocation } from '../../core/presentation';
 import type { SearchResult } from '../../core/types';
 import { buildMatcher, MatchingCaseSensitivity } from '../../matching/minusculeMatcher';
 import { compareProximity } from '../../ranking/proximity';
-import type { EditorTracker } from '../editorTracker';
+import { type EditorTracker, folderKey } from '../editorTracker';
 import type { WorkspaceIndex } from '../workspaceIndex';
 
 const CLASS_KINDS = new Set([vscode.SymbolKind.Class, vscode.SymbolKind.Interface, vscode.SymbolKind.Struct, vscode.SymbolKind.Enum]);
@@ -106,6 +106,10 @@ export class SymbolContributor implements Contributor {
       if (containerMatcher && !containerMatcher.matches(symbol.containerName ?? '')) continue;
 
       const uri = symbol.location.uri;
+      if (request.scope.kind === 'project') {
+        const folder = vscode.workspace.getWorkspaceFolder(uri);
+        if (!folder || folderKey(folder) !== request.scope.rootKey) continue;
+      }
       const start = symbol.location.range.start;
       const key = `${uri.toString()}#${start.line}:${start.character}`;
       if (seen.has(key)) continue;

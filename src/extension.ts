@@ -58,6 +58,13 @@ export function activate(context: vscode.ExtensionContext): SearchEverywhereApi 
     vscode.commands.registerCommand('searchEverywhere.openSymbols', open('symbols')),
     vscode.commands.registerCommand('searchEverywhere.openActions', open('actions')),
     vscode.commands.registerCommand('searchEverywhere.openText', open('text')),
+    vscode.commands.registerCommand('searchEverywhere.openInProject', (resource?: vscode.Uri) => {
+      // From the explorer context menu: the project of the clicked file or folder.
+      const target = resource ?? vscode.window.activeTextEditor?.document.uri;
+      const project = target ? vscode.workspace.getWorkspaceFolder(target) : undefined;
+      ui.show('all', project ? { project } : {});
+    }),
+    vscode.commands.registerCommand('searchEverywhere.toggleEverything', () => ui.toggleEverything()),
     vscode.commands.registerCommand('searchEverywhere.nextTab', () => ui.nextTab(1)),
     vscode.commands.registerCommand('searchEverywhere.previousTab', () => ui.nextTab(-1)),
     vscode.commands.registerCommand('searchEverywhere.openToSide', () => ui.openActiveToSide()),

@@ -5,6 +5,7 @@
 import * as path from 'node:path';
 import type { Contributor, ContributorOutcome, SearchRequest } from '../../core/contributor';
 import { fileIcon, fileLocation } from '../../core/presentation';
+import { isInScope } from '../../core/scope';
 import type { Position, SearchResult } from '../../core/types';
 import type { IndexedFile } from '../../matching/fileIndex';
 import { parseFilePattern, searchFiles } from '../../matching/fileMatcher';
@@ -53,7 +54,7 @@ export class RecentFilesContributor implements Contributor {
 
     const found: SearchResult[] = [];
     for (const key of this.tracker.recent()) {
-      if (shown.has(key)) continue;
+      if (shown.has(key) || !isInScope(key, request.scope)) continue;
       const file = this.index.describe(vscode.Uri.parse(key));
       const fragments = pattern.trim() === '' ? [] : matcher.matchingFragments(file.name);
       if (fragments === null) continue;
@@ -78,8 +79,9 @@ export class FilesContributor implements Contributor {
   async search(request: SearchRequest, emit: (results: readonly SearchResult[]) => void): Promise<ContributorOutcome> {
     const { pattern, line, column } = parseFilePattern(request.query.trim());
     if (pattern.trim() === '') return { hasMore: false };
-    const snapshot = await this.index.fresh();
+    await this.index.fresh();
     if (request.isCancelled()) return { hasMore: false };
+    const snapshot = this.index.scoped(request.scope);
     const matches = searchFiles(snapshot, pattern, { proximity: this.tracker.proximity(), limit: request.limit + 1 });
     const position = positionOf(line, column);
     emit(matches.slice(0, request.limit).map((m) => fileResult(m.file, 'files', m.weight, position)));

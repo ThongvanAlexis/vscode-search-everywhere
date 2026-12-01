@@ -7,7 +7,7 @@
   "license": "Apache-2.0",
   "private": true,
   "engines": {
-    "vscode": "^1.100.0"
+    "vscode": "^1.109.0"
   },
   "categories": [
     "Other"
@@ -46,6 +46,16 @@
       {
         "command": "searchEverywhere.openText",
         "title": "Find Text",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openInProject",
+        "title": "Search Everywhere in This Project",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.toggleEverything",
+        "title": "Toggle EVERYTHING (all projects)",
         "category": "Search Everywhere"
       },
       {
@@ -104,6 +114,16 @@
         {
           "command": "searchEverywhere.toggleRegex",
           "when": "false"
+        },
+        {
+          "command": "searchEverywhere.toggleEverything",
+          "when": "false"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "searchEverywhere.openInProject",
+          "group": "4_search@10"
         }
       ]
     },
@@ -112,6 +132,11 @@
         "command": "searchEverywhere.open",
         "key": "shift shift",
         "when": "!searchEverywhere.visible"
+      },
+      {
+        "command": "searchEverywhere.toggleEverything",
+        "key": "shift shift",
+        "when": "searchEverywhere.visible"
       },
       {
         "command": "searchEverywhere.nextTab",
@@ -202,6 +227,19 @@
           "default": 3,
           "minimum": 1,
           "description": "Minimum query length before the All tab searches text."
+        },
+        "searchEverywhere.defaultScope": {
+          "type": "string",
+          "enum": [
+            "project",
+            "everything"
+          ],
+          "enumDescriptions": [
+            "Search only the workspace folder that holds the active editor.",
+            "Search every folder of the workspace."
+          ],
+          "default": "project",
+          "description": "What the popup searches when it opens. Shift Shift in the popup switches to the other one."
         }
       }
     }
@@ -218,7 +256,7 @@
   },
   "devDependencies": {
     "@types/node": "22.20.5",
-    "@types/vscode": "1.100.0",
+    "@types/vscode": "1.109.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.0",
     "esbuild": "0.28.2",

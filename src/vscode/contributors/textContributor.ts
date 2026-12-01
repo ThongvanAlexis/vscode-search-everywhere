@@ -9,6 +9,7 @@ import * as vscode from 'vscode';
 import type { Contributor, ContributorOutcome, SearchRequest } from '../../core/contributor';
 import { previewLine } from '../../core/presentation';
 import type { SearchResult } from '../../core/types';
+import { folderKey } from '../editorTracker';
 import { findRipgrep } from '../ripgrepLocator';
 import { excludeGlobs, readSettings } from '../settings';
 import type { WorkspaceIndex } from '../workspaceIndex';
@@ -57,7 +58,9 @@ export class TextContributor implements Contributor {
     if (request.tab === 'all' && (!settings.textSearchInAllTab || query.trim().length < settings.textSearchMinQueryLength)) {
       return { hasMore: false };
     }
-    const folders = (vscode.workspace.workspaceFolders ?? []).filter((f) => f.uri.scheme === 'file');
+    const folders = (vscode.workspace.workspaceFolders ?? []).filter(
+      (f) => f.uri.scheme === 'file' && (request.scope.kind === 'everything' || folderKey(f) === request.scope.rootKey),
+    );
     if (!this.rg || folders.length === 0) return { hasMore: false };
 
     const args = ['--json', '--no-config', '--no-ignore', '--hidden', '--max-columns', '1000', '--max-filesize', '10M'];

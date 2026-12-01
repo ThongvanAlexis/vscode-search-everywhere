@@ -30,7 +30,7 @@ async function main(): Promise<void> {
     extensionDevelopmentPath: root,
     extensionTestsPath: path.join(root, 'dist-test', 'suite.js'),
     launchArgs: [
-      path.join(root, 'test', 'integration', 'fixture-workspace'),
+      path.join(root, 'test', 'integration', 'fixture-workspace.code-workspace'),
       '--disable-extensions',
       `--user-data-dir=${path.join(profile, 'user-data')}`,
       `--extensions-dir=${path.join(profile, 'extensions')}`,

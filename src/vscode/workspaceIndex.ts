@@ -6,13 +6,18 @@
  */
 import * as path from 'node:path';
 import * as vscode from 'vscode';
+import type { SearchScope } from '../core/scope';
 import { buildSnapshot, type FileIndexSnapshot, type IndexedFile, makeIndexedFile } from '../matching/fileIndex';
 import { affectsSettings, excludeGlobs, readSettings } from './settings';
 
 const REBUILD_DELAY_MS = 2000;
 
+const EMPTY = buildSnapshot([]);
+
 export class WorkspaceIndex implements vscode.Disposable {
-  private snapshot: FileIndexSnapshot = buildSnapshot([]);
+  private snapshot: FileIndexSnapshot = EMPTY;
+  /** One snapshot per workspace folder, keyed by the folder URI string. */
+  private byRoot = new Map<string, FileIndexSnapshot>();
   private stale = true;
   private building: Promise<FileIndexSnapshot> | undefined;
   private rebuildTimer: ReturnType<typeof setTimeout> | undefined;
@@ -38,6 +43,12 @@ export class WorkspaceIndex implements vscode.Disposable {
     return this.snapshot;
   }
 
+  /** The files of one project, or of all of them. Call `fresh()` first for an up-to-date list. */
+  scoped(scope: SearchScope): FileIndexSnapshot {
+    if (scope.kind === 'everything') return this.snapshot;
+    return this.byRoot.get(scope.rootKey) ?? EMPTY;
+  }
+
   /** The list, rebuilt first if files were created or deleted since the last build. */
   fresh(): Promise<FileIndexSnapshot> {
     if (this.building) return this.building;
@@ -61,6 +72,7 @@ export class WorkspaceIndex implements vscode.Disposable {
     const exclude = globs.length === 0 ? null : `{${globs.join(',')}}`;
     const folders = vscode.workspace.workspaceFolders ?? [];
     const files: IndexedFile[] = [];
+    const byRoot = new Map<string, FileIndexSnapshot>();
     let truncated = false;
     for (const folder of folders) {
       const remaining = settings.maxIndexedFiles - files.length;
@@ -70,12 +82,13 @@ export class WorkspaceIndex implements vscode.Disposable {
       }
       const uris = await vscode.workspace.findFiles(new vscode.RelativePattern(folder, '**/*'), exclude, remaining);
       if (uris.length >= remaining) truncated = true;
-      for (const uri of uris) {
-        files.push(indexedFile(uri, folder));
-      }
+      const folderFiles = uris.map((uri) => indexedFile(uri, folder));
+      files.push(...folderFiles);
+      byRoot.set(folder.uri.toString().replace(/\/+$/, ''), buildSnapshot(folderFiles));
     }
     this.truncated = truncated;
     this.snapshot = buildSnapshot(files);
+    this.byRoot = byRoot;
     return this.snapshot;
   }
 

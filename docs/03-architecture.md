@@ -39,6 +39,24 @@ est réaffichée à chaque lot.
   classes et symboles ne sont pas couverts : les autres extensions, dont Pylance, sont désactivées
   pendant ce test.
 
+## Portée : projet actif ou EVERYTHING
+
+Ce n'est pas dans PyCharm : un workspace VS Code peut contenir plusieurs projets (dossiers racines).
+
+- `src/core/scope.ts` : `SearchScope` vaut soit `{ kind: 'project', name, rootKey }`, soit EVERYTHING.
+  `isInScope` compare des URI sous forme de chaînes.
+- Le projet actif est le dossier racine de l'onglet actif. À défaut, c'est le dernier connu (mémorisé
+  dans le `workspaceState`), puis le seul dossier s'il n'y en a qu'un. Sans projet, la recherche porte
+  sur EVERYTHING. Voir `EditorTracker.activeProject`.
+- Chaque requête transporte la portée (`SearchRequest.scope`) :
+  - fichiers : un index par dossier racine (`WorkspaceIndex.scoped`) ;
+  - récents : filtrés par `isInScope` ;
+  - classes et symboles : filtrés par `getWorkspaceFolder` ;
+  - texte : ripgrep ne reçoit que le dossier du projet ;
+  - commandes : elles ne dépendent d'aucun projet.
+- EVERYTHING est décoché à chaque ouverture, comme « Include non-project items » dans PyCharm (réglage
+  `searchEverywhere.defaultScope`). `Shift Shift` dans la fenêtre le coche ou le décoche.
+
 ## Recherche en direct
 
 À chaque frappe, une nouvelle « génération » de recherche démarre et l'ancienne est abandonnée. Les

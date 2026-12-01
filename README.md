@@ -6,8 +6,8 @@ avec les fichiers récents en haut.
 
 ## Installer
 
-Prérequis : Node.js (déjà installé ici) et la commande `code` dans le PATH (VS Code l'installe par
-défaut sous Windows).
+Prérequis : VS Code 1.109 ou plus récent, Node.js (déjà installé ici) et la commande `code` dans le
+PATH (VS Code l'installe par défaut sous Windows).
 
 ```powershell
 cd global-search-plugin
@@ -29,13 +29,21 @@ VSIX…**, puis choisir `search-everywhere.vsix` (créé par `npm run package`).
 | Touche | Effet |
 | --- | --- |
 | `Shift` `Shift` | ouvre la recherche (onglet *All*) |
+| `Shift` `Shift`, fenêtre ouverte | coche ou décoche **EVERYTHING** : le projet actif seulement, ou tous les projets du workspace |
 | `Tab` / `Shift+Tab` | onglet suivant / précédent : All, Classes, Files, Symbols, Actions, Text |
 | `Entrée` | ouvre le résultat |
 | `Shift+Entrée` | ouvre le résultat dans un éditeur à côté |
 | `Alt+C` / `Alt+W` / `Alt+X` | onglet Text : respecter la casse / mots entiers / regex |
 | `Échap` | ferme |
 
-- On peut cliquer sur les icônes en haut à droite pour changer d'onglet.
+- **Projet actif** : dans un workspace à plusieurs dossiers (par exemple `frontend` et `backend`), la
+  recherche ne porte que sur le dossier qui contient le fichier de l'éditeur actif. La ligne du haut
+  l'indique : « Searching in project frontend ». Le bouton globe à droite de la saisie (ou
+  `Shift Shift`) passe à « Searching in EVERYTHING ». À chaque ouverture, on revient au projet actif.
+- **Depuis l'explorateur** : clic droit sur un fichier ou un dossier, puis **Search Everywhere in This
+  Project**, pour chercher dans ce projet-là. VS Code ne dit pas aux extensions ce qui est sélectionné
+  dans l'explorateur ; d'où ce menu.
+- On peut cliquer sur les icônes en haut à droite pour changer d'onglet ; l'onglet actif est coché.
 - `capDi` trouve `capture_dialogs.py` et `CDP` trouve `CaptureDialogsPane` : comme dans PyCharm, les
   lettres tapées se placent sur les débuts de mots.
 - `tools/capt` limite la recherche aux dossiers qui contiennent `tools`.
@@ -71,6 +79,7 @@ remplacent ces raccourcis.
 | Réglage | Défaut | Rôle |
 | --- | --- | --- |
 | `searchEverywhere.exclude` | `.venv`, `venv`, `__pycache__`, `node_modules`, caches, `.idea` | dossiers ignorés, en plus de `files.exclude` et `search.exclude` |
+| `searchEverywhere.defaultScope` | `project` | à l'ouverture : le projet actif (`project`) ou tout le workspace (`everything`) |
 | `searchEverywhere.recentFilesAtTop` | `true` | fichiers récents toujours en tête, comme PyCharm |
 | `searchEverywhere.maxRecentFiles` | `50` | taille de l'historique par workspace |
 | `searchEverywhere.textSearchInAllTab` | `true` | résultats texte en bas de l'onglet All |
