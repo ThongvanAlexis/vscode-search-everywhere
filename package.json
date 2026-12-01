@@ -1,0 +1,52 @@
+{
+  "name": "search-everywhere",
+  "displayName": "Search Everywhere (PyCharm style)",
+  "description": "Shift Shift: search files, classes, symbols, commands and text in one popup, ranked like PyCharm.",
+  "version": "0.1.0",
+  "publisher": "local",
+  "license": "Apache-2.0",
+  "private": true,
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "searchEverywhere.open",
+        "title": "Search Everywhere",
+        "category": "Search Everywhere"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "searchEverywhere.open",
+        "key": "shift shift",
+        "when": "!searchEverywhere.visible"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test",
+    "package": "npm run check && node esbuild.mjs --production && vsce package --no-dependencies --allow-missing-repository --out search-everywhere.vsix",
+    "install-local": "npm run package && code --install-extension search-everywhere.vsix --force"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "@types/vscode": "1.100.0",
+    "@vscode/vsce": "4.1.0",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}
