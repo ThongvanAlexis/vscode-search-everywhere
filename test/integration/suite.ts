@@ -3,6 +3,8 @@
  * really leaves our order alone, and that the popup finds, orders and opens results end to end.
  */
 import * as assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
+import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { opaqueLabel, WORD_JOINER } from '../../src/core/quickPickText';
 import type { SearchEverywhereApi } from '../../src/extension';
@@ -61,6 +63,19 @@ async function typeAndSettle(qp: Popup, value: string): Promise<Popup['items']> 
 }
 
 const labels = (items: Popup['items']): string[] => items.map((i) => plain(i.label));
+
+/** Runs sendKeys.ps1 (real key presses in the test window) and returns what it printed. */
+function sendKeys(extensionPath: string, keys: string): Promise<string> {
+  const script = path.join(extensionPath, 'test', 'integration', 'sendKeys.ps1');
+  return new Promise((resolve) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', script, '-Keys', keys],
+      { timeout: 15000 },
+      (error, stdout) => resolve(error ? `error: ${error.message}` : stdout.trim()),
+    );
+  });
+}
 
 export async function run(): Promise<void> {
   const extension = vscode.extensions.getExtension<SearchEverywhereApi>('local.search-everywhere');
@@ -151,6 +166,26 @@ export async function run(): Promise<void> {
         });
         assert.equal(editor.selection.start.character, 0);
         assert.equal(api.ui.visible, false);
+      },
+    ],
+    [
+      'pressing Shift twice on the keyboard opens the popup, pressing Tab changes tab',
+      async () => {
+        if (process.platform !== 'win32') {
+          console.log('       (skipped: the key presses are sent with a Windows API)');
+          return;
+        }
+        assert.equal(api.ui.visible, false);
+        await open('src/caption.py');
+        const shift = await sendKeys(extension.extensionPath, 'shift,shift');
+        assert.equal(shift, 'pressed', `keys not sent: ${shift}`);
+        await waitFor('popup opened by Shift Shift', () => api.ui.visible, 3000);
+        assert.equal(api.ui.currentTab, 'all');
+        await sleep(300);
+        const tab = await sendKeys(extension.extensionPath, 'tab');
+        assert.equal(tab, 'pressed', `keys not sent: ${tab}`);
+        await waitFor('Classes tab after Tab', () => api.ui.currentTab === 'classes', 3000);
+        api.ui.quickPickForTests?.hide();
       },
     ],
   ];
