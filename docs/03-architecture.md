@@ -24,13 +24,28 @@ est réaffichée à chaque lot.
 | --- | --- | --- |
 | `src/matching/` | algorithme de correspondance porté de PyCharm (`minusculeMatcher.ts`), recherche de fichiers (`fileMatcher.ts`), index en mémoire (`fileIndex.ts`) | non |
 | `src/ranking/` | proximité (`proximity.ts`), fusion et tri des résultats (`accumulator.ts`) | non |
-| `src/history/` | historique des fichiers récents, statistiques d'usage des commandes | non (logique) |
-| `src/core/` | types partagés : résultat, contributeur, onglets | non |
-| `src/vscode/` | tout ce qui parle à VS Code : index des fichiers du workspace, suivi des onglets, contributeurs, interface | oui |
+| `src/history/` | historique des fichiers récents (`recentHistory.ts`), statistiques d'usage des commandes (`usageStats.ts`) | non |
+| `src/core/` | types partagés (`types.ts`, `contributor.ts`), icônes et textes affichés (`presentation.ts`), contournements du QuickPick (`quickPickText.ts`) | non |
+| `src/vscode/` | ce qui parle à VS Code : réglages, index des fichiers (`workspaceIndex.ts`), suivi des onglets (`editorTracker.ts`), contributeurs (`contributors/`), fenêtre (`searchEverywhereUI.ts`), ouverture des résultats (`navigate.ts`) | oui |
 | `src/extension.ts` | point d'entrée : crée les services et enregistre les commandes | oui |
 
-Tout ce qui ne dépend pas de `vscode` est testé par vitest (`test/unit/`). Le matcher est vérifié
-contre PyCharm lui-même (`tools/pycharm-oracle/`).
+## Tests
+
+- `test/unit/` (vitest, `npm run check`) : tout ce qui ne dépend pas de `vscode`. Le matcher est
+  vérifié contre PyCharm lui-même sur 20 965 cas (`tools/pycharm-oracle/`).
+- `test/integration/` (`npm run test:integration`) : lance le VS Code installé avec un profil jetable
+  sur `fixture-workspace/`. Il vérifie que VS Code ne retrie pas nos résultats, avec des cas témoins
+  qui montrent qu'il les retrie sans le contournement, puis pilote la fenêtre de bout en bout. Les
+  classes et symboles ne sont pas couverts : les autres extensions, dont Pylance, sont désactivées
+  pendant ce test.
+
+## Recherche en direct
+
+À chaque frappe, une nouvelle « génération » de recherche démarre et l'ancienne est abandonnée. Les
+sources rapides (récents, fichiers, commandes) partent tout de suite. Les classes et symboles partent
+après 120 ms et le texte après 200 ms, pour ne pas solliciter Pylance ni ripgrep à chaque lettre. La
+liste est réaffichée au plus toutes les 30 ms. Si l'utilisateur a déplacé la sélection, elle reste
+sur le même résultat quand de nouveaux lots arrivent.
 
 ## Règles de classement reprises de PyCharm
 
