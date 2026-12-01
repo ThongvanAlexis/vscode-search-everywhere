@@ -7,6 +7,7 @@ import { FilesContributor, RecentFilesContributor } from './vscode/contributors/
 import { SymbolContributor } from './vscode/contributors/symbolContributor';
 import { TextContributor, type TextSearchOptions } from './vscode/contributors/textContributor';
 import { EditorTracker } from './vscode/editorTracker';
+import { explorerSelectedProject } from './vscode/explorerSelection';
 import { SearchEverywhereUI } from './vscode/searchEverywhereUI';
 import { readSettings } from './vscode/settings';
 import { WorkspaceIndex } from './vscode/workspaceIndex';
@@ -62,6 +63,11 @@ export function activate(context: vscode.ExtensionContext): SearchEverywhereApi 
       // From the explorer context menu: the project of the clicked file or folder.
       const target = resource ?? vscode.window.activeTextEditor?.document.uri;
       const project = target ? vscode.workspace.getWorkspaceFolder(target) : undefined;
+      ui.show('all', project ? { project } : {});
+    }),
+    vscode.commands.registerCommand('searchEverywhere.openFromExplorer', async () => {
+      // Shift Shift with the explorer focused: the project of the selected file or folder.
+      const project = readSettings().followExplorerSelection ? await explorerSelectedProject() : undefined;
       ui.show('all', project ? { project } : {});
     }),
     vscode.commands.registerCommand('searchEverywhere.toggleEverything', () => ui.toggleEverything()),

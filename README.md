@@ -40,9 +40,15 @@ VSIX…**, puis choisir `search-everywhere.vsix` (créé par `npm run package`).
   recherche ne porte que sur le dossier qui contient le fichier de l'éditeur actif. La ligne du haut
   l'indique : « Searching in project frontend ». Le bouton globe à droite de la saisie (ou
   `Shift Shift`) passe à « Searching in EVERYTHING ». À chaque ouverture, on revient au projet actif.
-- **Depuis l'explorateur** : clic droit sur un fichier ou un dossier, puis **Search Everywhere in This
-  Project**, pour chercher dans ce projet-là. VS Code ne dit pas aux extensions ce qui est sélectionné
-  dans l'explorateur ; d'où ce menu.
+- **Depuis l'explorateur** : `Shift Shift` quand l'explorateur a le focus cherche dans le projet du
+  fichier ou du dossier sélectionné (par exemple le dossier racine `backend`). Le clic droit **Search
+  Everywhere in This Project** fait la même chose.
+  - VS Code ne donne pas la sélection de l'explorateur aux extensions. Le plugin lance donc **Copy
+    Path**, lit le chemin, puis remet le texte qui était dans le presse-papiers.
+  - Deux effets de bord : si le presse-papiers contenait une image ou des fichiers, ils sont remplacés
+    par ce texte ; et l'historique du presse-papiers de Windows (`Win+V`) peut garder le chemin.
+  - Réglage `searchEverywhere.followExplorerSelection` pour désactiver. Depuis l'éditeur, le
+    presse-papiers n'est jamais touché.
 - On peut cliquer sur les icônes en haut à droite pour changer d'onglet ; l'onglet actif est coché.
 - `capDi` trouve `capture_dialogs.py` et `CDP` trouve `CaptureDialogsPane` : comme dans PyCharm, les
   lettres tapées se placent sur les débuts de mots.
@@ -80,6 +86,7 @@ remplacent ces raccourcis.
 | --- | --- | --- |
 | `searchEverywhere.exclude` | `.venv`, `venv`, `__pycache__`, `node_modules`, caches, `.idea` | dossiers ignorés, en plus de `files.exclude` et `search.exclude` |
 | `searchEverywhere.defaultScope` | `project` | à l'ouverture : le projet actif (`project`) ou tout le workspace (`everything`) |
+| `searchEverywhere.followExplorerSelection` | `true` | `Shift Shift` dans l'explorateur suit la sélection (passe par le presse-papiers, voir plus haut) |
 | `searchEverywhere.recentFilesAtTop` | `true` | fichiers récents toujours en tête, comme PyCharm |
 | `searchEverywhere.maxRecentFiles` | `50` | taille de l'historique par workspace |
 | `searchEverywhere.textSearchInAllTab` | `true` | résultats texte en bas de l'onglet All |

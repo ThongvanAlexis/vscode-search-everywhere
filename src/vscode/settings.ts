@@ -12,6 +12,8 @@ export interface Settings {
   readonly textSearchMinQueryLength: number;
   /** What the popup searches when it opens: the active project or every workspace folder. */
   readonly defaultScope: 'project' | 'everything';
+  /** Shift Shift in the explorer searches the project of the selected item (uses the clipboard). */
+  readonly followExplorerSelection: boolean;
 }
 
 const SECTION = 'searchEverywhere';
@@ -28,6 +30,7 @@ export function readSettings(): Settings {
     textSearchInAllTab: c.get<boolean>('textSearchInAllTab', true),
     textSearchMinQueryLength: c.get<number>('textSearchMinQueryLength', 3),
     defaultScope: c.get<string>('defaultScope', 'project') === 'everything' ? 'everything' : 'project',
+    followExplorerSelection: c.get<boolean>('followExplorerSelection', true),
   };
 }
 

@@ -48,6 +48,9 @@ Ce n'est pas dans PyCharm : un workspace VS Code peut contenir plusieurs projets
 - Le projet actif est le dossier racine de l'onglet actif. À défaut, c'est le dernier connu (mémorisé
   dans le `workspaceState`), puis le seul dossier s'il n'y en a qu'un. Sans projet, la recherche porte
   sur EVERYTHING. Voir `EditorTracker.activeProject`.
+- Exception : avec le focus dans l'explorateur, `Shift Shift` lance `searchEverywhere.openFromExplorer`
+  (clauses `when` disjointes avec `searchEverywhere.open`). Le projet vient alors de la sélection de
+  l'explorateur (`src/vscode/explorerSelection.ts`, via le presse-papiers, voir docs/02).
 - Chaque requête transporte la portée (`SearchRequest.scope`) :
   - fichiers : un index par dossier racine (`WorkspaceIndex.scoped`) ;
   - récents : filtrés par `isInScope` ;

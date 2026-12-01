@@ -247,6 +247,29 @@ export async function run(): Promise<void> {
         api.ui.quickPickForTests?.hide();
       },
     ],
+    [
+      'keyboard: Shift Shift in the explorer searches the selected project root, clipboard left as it was',
+      async () => {
+        if (process.platform !== 'win32') return;
+        await waitFor('popup closed', () => !api.ui.visible);
+        await open('src/caption.py'); // the editor shows the first project...
+        await vscode.env.clipboard.writeText('clipboard-before');
+        await vscode.commands.executeCommand('revealInExplorer', other); // ...the explorer selects the second
+        await sleep(600);
+        const keys = await sendKeys(extension.extensionPath, 'shift,shift');
+        assert.equal(keys, 'pressed', `keys not sent: ${keys}`);
+        await waitFor('popup opened from the explorer', () => api.ui.visible, 3000);
+        await waitFor(
+          'the selected project in the title',
+          () => api.ui.quickPickForTests?.title === 'Searching in project fixture-other',
+          3000,
+        ).catch((error: unknown) => {
+          throw new Error(`${String(error)}; title was "${api.ui.quickPickForTests?.title}"`);
+        });
+        assert.equal(await vscode.env.clipboard.readText(), 'clipboard-before');
+        api.ui.quickPickForTests?.hide();
+      },
+    ],
   ];
 
   const failures: string[] = [];

@@ -59,10 +59,21 @@ pourquoi le plugin demande `^1.109.0`.
   trouve avec `workspace.getWorkspaceFolder(uri)`.
 - Les extensions ne peuvent pas lire la sélection de l'explorateur de fichiers : il n'existe pas d'API
   stable pour ça. Les clés de contexte comme `explorerResourceIsFolder` servent dans les clauses `when`,
-  mais leur valeur n'est pas lisible. Contourner avec `copyFilePath` écraserait le presse-papiers.
-  Le plugin suit donc l'éditeur actif, ce qui couvre le clic sur un fichier, puisque ce clic l'ouvre. Il
-  ajoute aussi une entrée au menu contextuel de l'explorateur (`explorer/context`), qui reçoit l'URI
-  cliquée.
+  mais leur valeur n'est pas lisible.
+- Par défaut, le plugin suit l'éditeur actif. Mais sélectionner un **dossier** (par exemple une racine)
+  n'ouvre rien, et la recherche restait alors sur l'ancien projet (signalé à l'usage le 2026-12-01).
+- Contournement retenu, pour `Shift Shift` seulement quand l'explorateur a le focus (`filesExplorerFocus`) :
+  - garder le texte du presse-papiers ;
+  - lancer la commande intégrée `copyFilePath` (« Copy Path »). Sans argument, elle copie la sélection
+    de la liste qui a le focus, donc celle de l'explorateur, et à défaut le fichier de l'éditeur ;
+  - lire le chemin, puis remettre le texte d'avant.
+
+  Le test d'intégration le vérifie avec de vraies touches sur un dossier racine, et vérifie que le
+  presse-papiers est restauré. Effets de bord inévitables : un contenu non textuel (image, fichiers) est
+  remplacé par du texte, et l'historique du presse-papiers peut garder le chemin. Le réglage
+  `followExplorerSelection` désactive ce contournement.
+- Le menu contextuel de l'explorateur (`explorer/context`) reçoit l'URI cliquée sans passer par le
+  presse-papiers.
 
 ## Recherche de texte
 

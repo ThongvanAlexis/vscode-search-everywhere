@@ -54,6 +54,11 @@
         "category": "Search Everywhere"
       },
       {
+        "command": "searchEverywhere.openFromExplorer",
+        "title": "Search Everywhere in the Selected Project",
+        "category": "Search Everywhere"
+      },
+      {
         "command": "searchEverywhere.toggleEverything",
         "title": "Toggle EVERYTHING (all projects)",
         "category": "Search Everywhere"
@@ -118,6 +123,10 @@
         {
           "command": "searchEverywhere.toggleEverything",
           "when": "false"
+        },
+        {
+          "command": "searchEverywhere.openFromExplorer",
+          "when": "false"
         }
       ],
       "explorer/context": [
@@ -131,7 +140,12 @@
       {
         "command": "searchEverywhere.open",
         "key": "shift shift",
-        "when": "!searchEverywhere.visible"
+        "when": "!searchEverywhere.visible && !filesExplorerFocus"
+      },
+      {
+        "command": "searchEverywhere.openFromExplorer",
+        "key": "shift shift",
+        "when": "!searchEverywhere.visible && filesExplorerFocus && !inputFocus"
       },
       {
         "command": "searchEverywhere.toggleEverything",
@@ -240,6 +254,11 @@
           ],
           "default": "project",
           "description": "What the popup searches when it opens. Shift Shift in the popup switches to the other one."
+        },
+        "searchEverywhere.followExplorerSelection": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "When Shift Shift is pressed in the file explorer, search the project of the selected file or folder. VS Code does not expose the explorer selection, so this runs **Copy Path** and then restores the previous clipboard text (an image or file in the clipboard would be replaced by that text, and clipboard history may record the path)."
         }
       }
     }
