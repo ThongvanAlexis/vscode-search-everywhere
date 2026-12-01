@@ -3,6 +3,11 @@
 PyCharm's "Shift Shift" search in VS Code: one popup to search files, classes, symbols, commands and
 text. Results are ranked the way PyCharm ranks them, with recent files at the top.
 
+It is adapted to one thing PyCharm does not have to deal with: PyCharm opens one project per window,
+while a VS Code workspace can hold several projects side by side (a multi-root workspace). The search
+covers the project of the file you are editing, and `Shift Shift` again (or the globe button) widens
+it to the whole workspace. See *Active project* below.
+
 ## Install
 
 Requirements: VS Code 1.109 or newer, Node.js, and the `code` command on the PATH (the VS Code
