@@ -1,13 +1,66 @@
 import * as vscode from 'vscode';
+import type { Contributor } from './core/contributor';
+import type { TabId } from './core/types';
+import { type UsageRecord, UsageStats } from './history/usageStats';
+import { ActionContributor } from './vscode/contributors/actionContributor';
+import { FilesContributor, RecentFilesContributor } from './vscode/contributors/fileContributors';
+import { SymbolContributor } from './vscode/contributors/symbolContributor';
+import { TextContributor, type TextSearchOptions } from './vscode/contributors/textContributor';
+import { EditorTracker } from './vscode/editorTracker';
+import { SearchEverywhereUI } from './vscode/searchEverywhereUI';
+import { readSettings } from './vscode/settings';
+import { WorkspaceIndex } from './vscode/workspaceIndex';
+
+const USAGE_KEY = 'searchEverywhere.commandUsage';
 
 export function activate(context: vscode.ExtensionContext): void {
+  const settings = readSettings();
+  const index = new WorkspaceIndex();
+  const tracker = new EditorTracker(context.workspaceState, index, settings.maxRecentFiles);
+  const usage = new UsageStats(context.globalState.get<Record<string, UsageRecord>>(USAGE_KEY, {}));
+  const textOptions: TextSearchOptions = { caseSensitive: false, wholeWord: false, regex: false };
+  const text = new TextContributor(textOptions, index);
+
+  const contributors: Contributor[] = [
+    new RecentFilesContributor(tracker, index),
+    new FilesContributor(tracker, index),
+    new SymbolContributor('classes', tracker, index),
+    new SymbolContributor('symbols', tracker, index),
+    new ActionContributor(usage),
+    text,
+  ];
+  const ui = new SearchEverywhereUI({
+    contributors,
+    tracker,
+    usage,
+    saveUsage: () => void context.globalState.update(USAGE_KEY, usage.toJSON()),
+    textOptions,
+    textSearchAvailable: text.available,
+  });
+
+  const open = (tab: TabId) => () => ui.show(tab);
   context.subscriptions.push(
-    vscode.commands.registerCommand('searchEverywhere.open', () => {
-      void vscode.window.showInformationMessage('Search Everywhere: not implemented yet');
-    }),
+    index,
+    tracker,
+    ui,
+    vscode.commands.registerCommand('searchEverywhere.open', open('all')),
+    vscode.commands.registerCommand('searchEverywhere.openClasses', open('classes')),
+    vscode.commands.registerCommand('searchEverywhere.openFiles', open('files')),
+    vscode.commands.registerCommand('searchEverywhere.openSymbols', open('symbols')),
+    vscode.commands.registerCommand('searchEverywhere.openActions', open('actions')),
+    vscode.commands.registerCommand('searchEverywhere.openText', open('text')),
+    vscode.commands.registerCommand('searchEverywhere.nextTab', () => ui.nextTab(1)),
+    vscode.commands.registerCommand('searchEverywhere.previousTab', () => ui.nextTab(-1)),
+    vscode.commands.registerCommand('searchEverywhere.openToSide', () => ui.openActiveToSide()),
+    vscode.commands.registerCommand('searchEverywhere.toggleMatchCase', () => ui.toggleTextOption('caseSensitive')),
+    vscode.commands.registerCommand('searchEverywhere.toggleWholeWord', () => ui.toggleTextOption('wholeWord')),
+    vscode.commands.registerCommand('searchEverywhere.toggleRegex', () => ui.toggleTextOption('regex')),
   );
+
+  // Build the file list in the background so that the first Shift Shift is fast.
+  void index.fresh();
 }
 
 export function deactivate(): void {
-  // Nothing to clean up: every disposable is registered in context.subscriptions.
+  // Everything is disposed through context.subscriptions.
 }

@@ -22,15 +22,189 @@
         "command": "searchEverywhere.open",
         "title": "Search Everywhere",
         "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openClasses",
+        "title": "Go to Class",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openFiles",
+        "title": "Go to File",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openSymbols",
+        "title": "Go to Symbol",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openActions",
+        "title": "Find Action",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openText",
+        "title": "Find Text",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.nextTab",
+        "title": "Next Tab",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.previousTab",
+        "title": "Previous Tab",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.openToSide",
+        "title": "Open to the Side",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.toggleMatchCase",
+        "title": "Toggle Match Case",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.toggleWholeWord",
+        "title": "Toggle Whole Words",
+        "category": "Search Everywhere"
+      },
+      {
+        "command": "searchEverywhere.toggleRegex",
+        "title": "Toggle Regex",
+        "category": "Search Everywhere"
       }
     ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "searchEverywhere.nextTab",
+          "when": "false"
+        },
+        {
+          "command": "searchEverywhere.previousTab",
+          "when": "false"
+        },
+        {
+          "command": "searchEverywhere.openToSide",
+          "when": "false"
+        },
+        {
+          "command": "searchEverywhere.toggleMatchCase",
+          "when": "false"
+        },
+        {
+          "command": "searchEverywhere.toggleWholeWord",
+          "when": "false"
+        },
+        {
+          "command": "searchEverywhere.toggleRegex",
+          "when": "false"
+        }
+      ]
+    },
     "keybindings": [
       {
         "command": "searchEverywhere.open",
         "key": "shift shift",
         "when": "!searchEverywhere.visible"
+      },
+      {
+        "command": "searchEverywhere.nextTab",
+        "key": "tab",
+        "when": "searchEverywhere.visible && inQuickOpen"
+      },
+      {
+        "command": "searchEverywhere.previousTab",
+        "key": "shift+tab",
+        "when": "searchEverywhere.visible && inQuickOpen"
+      },
+      {
+        "command": "searchEverywhere.openToSide",
+        "key": "shift+enter",
+        "when": "searchEverywhere.visible && inQuickOpen"
+      },
+      {
+        "command": "searchEverywhere.toggleMatchCase",
+        "key": "alt+c",
+        "when": "searchEverywhere.visible && inQuickOpen && searchEverywhere.tab == 'text'"
+      },
+      {
+        "command": "searchEverywhere.toggleWholeWord",
+        "key": "alt+w",
+        "when": "searchEverywhere.visible && inQuickOpen && searchEverywhere.tab == 'text'"
+      },
+      {
+        "command": "searchEverywhere.toggleRegex",
+        "key": "alt+x",
+        "when": "searchEverywhere.visible && inQuickOpen && searchEverywhere.tab == 'text'"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Search Everywhere",
+      "properties": {
+        "searchEverywhere.exclude": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/.venv",
+            "**/venv",
+            "**/__pycache__",
+            "**/node_modules",
+            "**/.mypy_cache",
+            "**/.pytest_cache",
+            "**/.ruff_cache",
+            "**/.tox",
+            "**/.idea"
+          ],
+          "markdownDescription": "Globs left out of the file list and the text search, on top of `#files.exclude#` and `#search.exclude#`."
+        },
+        "searchEverywhere.useFilesExclude": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Also leave out what `#files.exclude#` hides."
+        },
+        "searchEverywhere.useSearchExclude": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Also leave out what `#search.exclude#` hides."
+        },
+        "searchEverywhere.recentFilesAtTop": {
+          "type": "boolean",
+          "default": true,
+          "description": "List recently opened files above every other result, like PyCharm (search.everywhere.recent.at.top)."
+        },
+        "searchEverywhere.maxRecentFiles": {
+          "type": "number",
+          "default": 50,
+          "minimum": 1,
+          "description": "How many recently opened files to remember per workspace."
+        },
+        "searchEverywhere.maxIndexedFiles": {
+          "type": "number",
+          "default": 200000,
+          "minimum": 1000,
+          "description": "Stop listing workspace files after this many."
+        },
+        "searchEverywhere.textSearchInAllTab": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include text matches at the bottom of the All tab."
+        },
+        "searchEverywhere.textSearchMinQueryLength": {
+          "type": "number",
+          "default": 3,
+          "minimum": 1,
+          "description": "Minimum query length before the All tab searches text."
+        }
+      }
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",
