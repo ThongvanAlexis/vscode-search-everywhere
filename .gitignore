@@ -3,3 +3,4 @@ dist/
 coverage/
 *.vsix
 .vscode-test/
+dist-test/

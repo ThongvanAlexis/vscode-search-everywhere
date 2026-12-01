@@ -13,7 +13,14 @@ import { WorkspaceIndex } from './vscode/workspaceIndex';
 
 const USAGE_KEY = 'searchEverywhere.commandUsage';
 
-export function activate(context: vscode.ExtensionContext): void {
+/** Returned by `activate`; used by the integration tests to drive the popup. */
+export interface SearchEverywhereApi {
+  readonly ui: SearchEverywhereUI;
+  readonly index: WorkspaceIndex;
+  readonly tracker: EditorTracker;
+}
+
+export function activate(context: vscode.ExtensionContext): SearchEverywhereApi {
   const settings = readSettings();
   const index = new WorkspaceIndex();
   const tracker = new EditorTracker(context.workspaceState, index, settings.maxRecentFiles);
@@ -59,6 +66,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // Build the file list in the background so that the first Shift Shift is fast.
   void index.fresh();
+  return { ui, index, tracker };
 }
 
 export function deactivate(): void {

@@ -71,6 +71,15 @@ export class SearchEverywhereUI implements vscode.Disposable {
     return this.quickPick !== undefined;
   }
 
+  /** The open QuickPick, for the integration tests only. */
+  get quickPickForTests(): vscode.QuickPick<vscode.QuickPickItem & { result?: SearchResult }> | undefined {
+    return this.quickPick;
+  }
+
+  get currentTab(): TabId {
+    return this.tab;
+  }
+
   show(tab: TabId): void {
     if (this.quickPick) {
       this.switchTab(tab);
