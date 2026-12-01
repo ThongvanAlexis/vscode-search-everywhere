@@ -53,6 +53,20 @@ export function splitQualified(query: string): { container: string; name: string
   return { container: query.slice(0, dot), name: query.slice(dot + 1) };
 }
 
+const SHARED_QUERY_MS = 2000;
+let lastQuery: { query: string; at: number; symbols: Promise<vscode.SymbolInformation[]> } | undefined;
+
+/** The All tab runs both symbol contributors on the same text: ask the language servers once. */
+function workspaceSymbols(query: string): Promise<vscode.SymbolInformation[]> {
+  const now = Date.now();
+  if (lastQuery && lastQuery.query === query && now - lastQuery.at < SHARED_QUERY_MS) return lastQuery.symbols;
+  const symbols = Promise.resolve(
+    vscode.commands.executeCommand<vscode.SymbolInformation[] | undefined>('vscode.executeWorkspaceSymbolProvider', query),
+  ).then((found) => found ?? [], () => []);
+  lastQuery = { query, at: now, symbols };
+  return symbols;
+}
+
 export class SymbolContributor implements Contributor {
   readonly tabs: readonly ('all' | 'classes' | 'symbols')[];
 
@@ -72,11 +86,7 @@ export class SymbolContributor implements Contributor {
     // What the language server receives: the bare name, without wildcards or spaces.
     const serverQuery = name.replace(/[*\s]/g, '');
     if (serverQuery === '') return { hasMore: false };
-    const symbols =
-      (await vscode.commands.executeCommand<vscode.SymbolInformation[] | undefined>(
-        'vscode.executeWorkspaceSymbolProvider',
-        serverQuery,
-      )) ?? [];
+    const symbols = await workspaceSymbols(serverQuery);
     if (request.isCancelled()) return { hasMore: false };
 
     const middle = name.trim().length > 1 && !name.startsWith('*') ? '*' : '';

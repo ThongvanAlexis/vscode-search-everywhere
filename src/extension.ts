@@ -27,13 +27,14 @@ export function activate(context: vscode.ExtensionContext): SearchEverywhereApi 
   const usage = new UsageStats(context.globalState.get<Record<string, UsageRecord>>(USAGE_KEY, {}));
   const textOptions: TextSearchOptions = { caseSensitive: false, wholeWord: false, regex: false };
   const text = new TextContributor(textOptions, index);
+  const actions = new ActionContributor(usage);
 
   const contributors: Contributor[] = [
     new RecentFilesContributor(tracker, index),
     new FilesContributor(tracker, index),
     new SymbolContributor('classes', tracker, index),
     new SymbolContributor('symbols', tracker, index),
-    new ActionContributor(usage),
+    actions,
     text,
   ];
   const ui = new SearchEverywhereUI({
@@ -49,6 +50,7 @@ export function activate(context: vscode.ExtensionContext): SearchEverywhereApi 
   context.subscriptions.push(
     index,
     tracker,
+    actions,
     ui,
     vscode.commands.registerCommand('searchEverywhere.open', open('all')),
     vscode.commands.registerCommand('searchEverywhere.openClasses', open('classes')),

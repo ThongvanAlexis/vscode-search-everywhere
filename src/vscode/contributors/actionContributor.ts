@@ -80,15 +80,20 @@ export function loadCommandCatalog(): CommandEntry[] {
   return [...entries.values()];
 }
 
-export class ActionContributor implements Contributor {
+export class ActionContributor implements Contributor, vscode.Disposable {
   readonly id = 'actions' as const;
   readonly tabs = ['all', 'actions'] as const;
   private catalog: CommandEntry[] | undefined;
+  private readonly subscription: vscode.Disposable;
 
   constructor(private readonly usage: UsageStats) {
-    vscode.extensions.onDidChange(() => {
+    this.subscription = vscode.extensions.onDidChange(() => {
       this.catalog = undefined;
     });
+  }
+
+  dispose(): void {
+    this.subscription.dispose();
   }
 
   private commands(): CommandEntry[] {
