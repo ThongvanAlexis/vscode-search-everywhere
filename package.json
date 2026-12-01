@@ -274,7 +274,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
-    "package": "npm run check && node esbuild.mjs --production && vsce package --no-dependencies --out search-everywhere.vsix",
+    "package": "npm run check && node esbuild.mjs --production && node tools/package-vsix.mjs",
     "install-local": "npm run package && code --install-extension search-everywhere.vsix --force",
     "test:integration": "node esbuild.mjs && node esbuild.mjs --tests && node dist-test/runTest.js"
   },
