@@ -9,6 +9,7 @@ Ported files, each marked at the top:
 - `src/matching/minusculeMatcher.ts`: `com.intellij.psi.codeStyle.MinusculeMatcherImpl`,
   `PreferStartMatchMatcherWrapper`, `NameUtil.MatcherBuilder`
 - `src/matching/nameUtil.ts`: `com.intellij.util.text.NameUtilCore`
+- `src/matching/fileMatcher.ts`: `com.intellij.ide.actions.GotoFileItemProvider`, `DirectoryPathMatcher`
 
 The ports were written from PyCharm Community 2024.3.1.1 (build PC-243.22562.220) and translated to
 TypeScript. They are modified: classes were merged, unused options were dropped.

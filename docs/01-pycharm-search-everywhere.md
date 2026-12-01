@@ -133,6 +133,16 @@ une nouvelle bosse après un trou.
    Le résultat est ensuite retrié par ce poids.
 7. Les dossiers sont renvoyés en fin de liste, avec le poids 0.
 
+Le poids passe tel quel jusqu'à la liste (`AbstractGotoSEContributor.processElement`). La liste trie
+ensuite **tous** les résultats par poids décroissant. Le tri est stable : à poids égal, l'ordre
+ci-dessus est conservé.
+
+**Point non élucidé** : sur la capture d'écran du motif `capt`, les `capture_dialogs.py` sont avant
+les `capture.md`. D'après le code, les deux ont le poids 11003, et `capture.md` devrait passer
+devant (tri par nom sans extension : `capture` < `capture_dialogs`). L'écart vient peut-être de
+l'ordre d'arrivée des lots dans la liste ou du dossier `.gsd`. Je ne l'ai pas tranché, et le plugin
+suit le code.
+
 ## 6. La proximité (départage des résultats de même nom)
 
 Comparateur `com.intellij.psi.util.proximity.PsiProximityComparator`. Les « weighers » s'appliquent
