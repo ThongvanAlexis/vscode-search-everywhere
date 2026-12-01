@@ -5,6 +5,11 @@
   "version": "0.1.0",
   "publisher": "local",
   "license": "Apache-2.0",
+  "icon": "images/icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ThongvanAlexis/vscode-search-everywhere.git"
+  },
   "private": true,
   "engines": {
     "vscode": "^1.109.0"
@@ -269,7 +274,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "check": "npm run typecheck && npm run test",
-    "package": "npm run check && node esbuild.mjs --production && vsce package --no-dependencies --allow-missing-repository --out search-everywhere.vsix",
+    "package": "npm run check && node esbuild.mjs --production && vsce package --no-dependencies --out search-everywhere.vsix",
     "install-local": "npm run package && code --install-extension search-everywhere.vsix --force",
     "test:integration": "node esbuild.mjs && node esbuild.mjs --tests && node dist-test/runTest.js"
   },
