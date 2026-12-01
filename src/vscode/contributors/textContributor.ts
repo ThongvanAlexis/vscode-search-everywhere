@@ -4,12 +4,12 @@
  * Results keep the order ripgrep finds them in, as PyCharm gives every text result the weight 0.
  */
 import { type ChildProcess, spawn } from 'node:child_process';
-import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import type { Contributor, ContributorOutcome, SearchRequest } from '../../core/contributor';
 import { previewLine } from '../../core/presentation';
 import type { SearchResult } from '../../core/types';
+import { findRipgrep } from '../ripgrepLocator';
 import { excludeGlobs, readSettings } from '../settings';
 import type { WorkspaceIndex } from '../workspaceIndex';
 
@@ -20,18 +20,6 @@ export interface TextSearchOptions {
 }
 
 const BATCH_MS = 50;
-
-/** Finds `rg` inside the VS Code installation; `undefined` when this VS Code moved it elsewhere. */
-export function findRipgrep(): string | undefined {
-  const exe = process.platform === 'win32' ? 'rg.exe' : 'rg';
-  const candidates = [
-    path.join(vscode.env.appRoot, 'node_modules', '@vscode', 'ripgrep', 'bin', exe),
-    path.join(vscode.env.appRoot, 'node_modules.asar.unpacked', '@vscode', 'ripgrep', 'bin', exe),
-    path.join(vscode.env.appRoot, 'node_modules', 'vscode-ripgrep', 'bin', exe),
-    path.join(vscode.env.appRoot, 'node_modules.asar.unpacked', 'vscode-ripgrep', 'bin', exe),
-  ];
-  return candidates.find((p) => fs.existsSync(p));
-}
 
 interface RgMatch {
   type: 'match';
@@ -51,7 +39,7 @@ function byteToCharOffset(line: string, byteOffset: number): number {
 export class TextContributor implements Contributor {
   readonly id = 'text' as const;
   readonly tabs = ['all', 'text'] as const;
-  private readonly rg = findRipgrep();
+  private readonly rg = findRipgrep(vscode.env.appRoot);
 
   constructor(
     private readonly options: TextSearchOptions,
