@@ -17,6 +17,22 @@
   "categories": [
     "Other"
   ],
+  "keywords": [
+    "search everywhere",
+    "shift shift",
+    "double shift",
+    "pycharm",
+    "jetbrains",
+    "intellij",
+    "go to file",
+    "go to symbol",
+    "quick open",
+    "fuzzy search",
+    "file search",
+    "symbol search",
+    "recent files",
+    "multi-root"
+  ],
   "activationEvents": [
     "onStartupFinished"
   ],
