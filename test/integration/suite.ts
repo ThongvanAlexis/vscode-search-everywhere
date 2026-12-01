@@ -78,7 +78,7 @@ function sendKeys(extensionPath: string, keys: string): Promise<string> {
 }
 
 export async function run(): Promise<void> {
-  const extension = vscode.extensions.getExtension<SearchEverywhereApi>('local.search-everywhere');
+  const extension = vscode.extensions.getExtension<SearchEverywhereApi>('ThongvanAlexis.search-everywhere');
   assert.ok(extension, 'extension not loaded');
   const api = await extension.activate();
   // fixture-workspace.code-workspace: two projects, like a multi-root workspace.

@@ -21,7 +21,7 @@ Sans ligne de commande : vue **Extensions** (`Ctrl+Shift+X`), menu `…` en haut
 VSIX…**, puis choisir `search-everywhere.vsix` (créé par `npm run package`).
 
 - **Mettre à jour** après une modification du code : relancer `npm run install-local`.
-- **Désinstaller** : `code --uninstall-extension local.search-everywhere`, ou bouton *Uninstall* dans
+- **Désinstaller** : `code --uninstall-extension ThongvanAlexis.search-everywhere`, ou bouton *Uninstall* dans
   la vue Extensions.
 
 ## Utiliser
