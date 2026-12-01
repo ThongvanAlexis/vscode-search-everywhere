@@ -170,9 +170,16 @@ dans cet ordre (déclaré dans `META-INF/PyCharmCorePlugin.xml`) :
 - Ta configuration (`%APPDATA%\JetBrains\PyCharmCE2024.3\options\`) ne contient pas de
   `advancedSettings.xml`, donc ce sont ces valeurs par défaut qui s'appliquent. **La capture d'écran de
   l'onglet *All* montre donc le classement sans ML**, celui des §2 à §6.
-- Les modèles sont des fichiers CatBoost (`files_model/model.bin`, `classes_model/model.bin`, etc.)
-  dans `intellij.searchEverywhereMl.ranking.core.jar`. Le modèle des actions est compilé en classes
-  Java (`com.intellij.searchEverywhere.model.actions.Tree0..20`).
+- Les modèles (`files_model/model.bin`, `classes_model/model.bin`, etc.) sont des modèles CatBoost
+  rangés dans `intellij.searchEverywhereMl.ranking.core.jar`. Ils ne sont **pas** au format natif
+  CatBoost (pas d'en-tête `CBM1`). C'est un format binaire de JetBrains, lu par
+  `com.intellij.internal.ml.catboost.NaiveCatBoostModel` (dans `app-client.jar`), un évaluateur Java
+  écrit à la main. Le modèle des actions est compilé en classes Java
+  (`com.intellij.searchEverywhere.model.actions.Tree0..20`).
+- Licence : `license/LICENSE.txt` de l'installation est l'Apache 2.0, et `third-party-libraries.json`
+  ne cite aucun composant tiers pour ces modèles. D'après les fichiers livrés, ils font donc partie de
+  PyCharm Community sous Apache 2.0. Je n'ai pas vérifié dans le dépôt `intellij-community` qu'ils y
+  figurent avec la même licence.
 - Variables utilisées par le modèle des fichiers (`files_features/features_order.txt`) :
   `recentFilesIndex` (rang dans l'historique), `isOpened`, `statRecency`, `statUseCount` (fréquence et
   récence de sélection de ce fichier **dans Search Everywhere**), `timeSinceLastModification`,
@@ -183,8 +190,13 @@ dans cet ordre (déclaré dans `META-INF/PyCharmCorePlugin.xml`) :
 - Variables du modèle des actions : nombre et récence d'utilisation de l'action, globale et via Search
   Everywhere, plus la correspondance par préfixe.
 
-Le modèle n'est pas réutilisable tel quel : il faudrait un évaluateur CatBoost en JavaScript. Le
-plugin reprend donc **les mêmes signaux** dans un score écrit à la main (voir `03-architecture.md`).
+Réutiliser le modèle est faisable techniquement : il suffirait de porter `NaiveCatBoostModel` et le
+lecteur du format, puis de les vérifier avec un programme de référence, comme pour le matcher.
+L'obstacle est ailleurs : le modèle attend une quarantaine de variables calculées par PyCharm, dont des
+statistiques d'usage accumulées dans le temps et l'état VCS des fichiers. Avec des valeurs calculées
+autrement, ou absentes au départ, sa sortie ne veut plus rien dire. Et l'onglet *All* ne s'en sert pas
+par défaut. Le plugin reprend donc **les mêmes signaux** dans un score écrit à la main (voir
+`03-architecture.md`).
 
 ## 8. Les autres onglets
 

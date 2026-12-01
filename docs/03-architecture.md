@@ -66,7 +66,7 @@ sur le même résultat quand de nouveaux lots arrivent.
 
 | PyCharm | Plugin | Pourquoi |
 | --- | --- | --- |
-| Onglets *Files*, *Classes* et *Actions* triés par un modèle CatBoost | *Files* : les récents d'abord, puis l'ordre heuristique. *Actions* : score de correspondance, puis nombre et récence d'utilisation enregistrés par le plugin | Le modèle n'est pas portable, mais il s'appuie surtout sur la récence et l'usage, que l'on reprend |
+| Onglets *Files*, *Classes* et *Actions* triés par un modèle CatBoost | *Files* : les récents d'abord, puis l'ordre heuristique. *Actions* : score de correspondance, puis nombre et récence d'utilisation enregistrés par le plugin | Le modèle est portable, mais il attend ~40 variables propres à PyCharm (docs/01 §7), et *All* ne s'en sert pas. Il s'appuie surtout sur la récence et l'usage, que l'on reprend |
 | Classes et symboles trouvés dans l'index de PyCharm | Fournis par le serveur de langage (Pylance) via `vscode.executeWorkspaceSymbolProvider`, puis re-notés par notre matcher | Pas d'index de symboles accessible autrement |
 | Toutes les actions de l'IDE | Les commandes déclarées par les extensions (titres lisibles), plus une ligne « chercher dans la palette de commandes » | Les titres des commandes internes de VS Code ne sont pas exposés |
 | Texte surligné dans les résultats | Pas de surlignage | Les surlignages personnalisés sont une API proposée ; le contournement du tri (U+2060) empêche aussi le surlignage natif |
